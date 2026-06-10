@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#FBF7F0" />
+<title>BIG TEAM · Check-in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --cream:#FBF7F0; --card:#FFFFFF; --pink:#D98A8A; --pink-soft:#F0D9D9;
+    --gold:#C9A24B; --ink:#2B2B2B; --muted:#8A8079;
+    --ok:#3F8F6B; --warn:#C98A2B; --err:#C25A5A;
+    --radius:18px; --shadow:0 10px 30px rgba(43,43,43,.08);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--cream);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    min-height:100dvh;padding:28px 20px 40px;
+  }
+  .wrap{width:100%;max-width:420px;margin:auto 0}
+  .badge{
+    display:inline-block;font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--pink);font-weight:600;margin-bottom:8px
+  }
+  h1{
+    font-family:'Cormorant Garamond',serif;font-weight:600;font-size:34px;line-height:1.1;
+    margin:0 0 4px
+  }
+  .sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+  .sub em{font-style:italic;color:var(--pink)}
+  .card{
+    background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);
+    padding:22px 20px;border:1px solid #F1E9DD
+  }
+  label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
+  .field{position:relative}
+  input[type=text]{
+    width:100%;font-size:17px;font-family:inherit;color:var(--ink);
+    padding:14px 14px;border:1.5px solid #E7DDCC;border-radius:12px;background:#FFFDF9;outline:none
+  }
+  input[type=text]:focus{border-color:var(--gold)}
+  .list{
+    list-style:none;margin:6px 0 0;padding:0;max-height:230px;overflow:auto;
+    border:1px solid #EFE6D7;border-radius:12px;display:none;background:#fff
+  }
+  .list.show{display:block}
+  .list li{padding:12px 14px;cursor:pointer;border-bottom:1px solid #F4ECE0;font-size:16px}
+  .list li:last-child{border-bottom:0}
+  .list li:hover,.list li.active{background:var(--pink-soft)}
+  .list li small{display:block;color:var(--muted);font-size:12px}
+  .list .empty{color:var(--muted);cursor:default;font-style:italic}
+  button{
+    width:100%;margin-top:16px;font-family:inherit;font-size:16px;font-weight:600;
+    color:#fff;background:var(--pink);border:0;border-radius:12px;padding:15px;cursor:pointer;
+    transition:transform .05s ease,opacity .2s
+  }
+  button:active{transform:scale(.99)}
+  button[disabled]{opacity:.45;cursor:default}
+  .ghost{background:transparent;color:var(--muted);font-weight:500;box-shadow:none;margin-top:10px;font-size:14px}
+  .hi{font-family:'Cormorant Garamond',serif;font-size:26px;margin:2px 0 2px}
+  .state{text-align:center;padding:8px 4px 2px}
+  .icon{font-size:46px;line-height:1;margin-bottom:6px}
+  .msg{font-size:15px;color:var(--muted);margin:6px 0 0}
+  .ok .icon{color:var(--ok)} .warn .icon{color:var(--warn)} .err .icon{color:var(--err)}
+  .net{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+  .net .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:middle}
+  .net.off .dot{background:var(--err)}
+  .foot{margin-top:26px;text-align:center;color:var(--muted);font-size:11px;letter-spacing:.04em}
+  .hidden{display:none!important}
+  .spin{display:inline-block;width:18px;height:18px;border:2px solid #fff;border-top-color:transparent;border-radius:50%;animation:r .7s linear infinite;vertical-align:-3px}
+  @keyframes r{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">NatuHight · BIG TEAM</span>
+  <h1>Kirjautuminen</h1>
+  <p class="sub">Vain BIG-tiimille · <em>BIG team check-in only</em></p>
+
+  <div class="card" id="card">
+    <!-- Estado: cargando -->
+    <div id="loading" class="state">
+      <div class="msg"><span class="spin"></span>&nbsp; Ladataan… / Loading…</div>
+    </div>
+
+    <!-- Estado: buscar nombre -->
+    <div id="search" class="hidden">
+      <label for="q">Etsi nimesi / Find your name</label>
+      <div class="field">
+        <input id="q" type="text" autocomplete="off" autocapitalize="words" placeholder="Kirjoita nimesi… / Type your name…" />
+        <ul id="list" class="list"></ul>
+      </div>
+    </div>
+
+    <!-- Estado: acción (check in / check out según el estado de la persona) -->
+    <div id="action" class="hidden">
+      <label>Tervetuloa / Welcome</label>
+      <div class="hi" id="actName">—</div>
+      <div class="msg" id="actNote">…</div>
+      <button id="actBtn" disabled>…</button>
+      <button class="ghost" id="notMe">En ole hän / I'm someone else</button>
+    </div>
+
+    <!-- Estado: resultado -->
+    <div id="result" class="hidden state">
+      <div class="icon" id="rIcon">✓</div>
+      <div class="hi" id="rTitle">—</div>
+      <div class="msg" id="rMsg">—</div>
+      <button class="ghost" id="again">Valmis / Done</button>
+    </div>
+  </div>
+
+  <div class="net" id="net"><span class="dot"></span><span id="netText">Verkossa / Online</span></div>
+  <div class="foot">Sydän · NatuHight 2026</div>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG — pega aquí la URL /exec de tu Apps Script Web App
+   ============================================================ */
+var CONFIG = {
+  endpoint: 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE'
+};
+
+/* ---------- Estado y utilidades ---------- */
+var els = {
+  loading:  document.getElementById('loading'),
+  search:   document.getElementById('search'),
+  q:        document.getElementById('q'),
+  list:     document.getElementById('list'),
+  action:   document.getElementById('action'),
+  actName:  document.getElementById('actName'),
+  actNote:  document.getElementById('actNote'),
+  actBtn:   document.getElementById('actBtn'),
+  notMe:    document.getElementById('notMe'),
+  result:   document.getElementById('result'),
+  rIcon:    document.getElementById('rIcon'),
+  rTitle:   document.getElementById('rTitle'),
+  rMsg:     document.getElementById('rMsg'),
+  again:    document.getElementById('again'),
+  net:      document.getElementById('net'),
+  netText:  document.getElementById('netText')
+};
+
+var roster = [];
+var current = null;          // persona seleccionada
+var currentEvent = 'in';     // acción que toca: 'in' o 'out'
+
+function show(view){
+  ['loading','search','action','result'].forEach(function(v){
+    els[v].classList.add('hidden');
+  });
+  els[view].classList.remove('hidden');
+}
+
+function deviceId(){
+  var id = localStorage.getItem('bt_device');
+  if(!id){
+    id = 'd-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2,8);
+    localStorage.setItem('bt_device', id);
+  }
+  return id;
+}
+function knownName(){ return localStorage.getItem('bt_name') || ''; }
+function rememberName(n){ localStorage.setItem('bt_name', n); }
+function forgetName(){ localStorage.removeItem('bt_name'); }
+
+function norm(s){
+  return (s||'').toString().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+}
+
+/* ---------- JSONP (Apps Script no admite fetch cross-origin / CORS) ---------- */
+function jsonp(params){
+  return new Promise(function(resolve, reject){
+    var cb = 'bt_cb_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+    var s = document.createElement('script');
+    var timer = setTimeout(function(){ cleanup(); reject(new Error('timeout')); }, 15000);
+    function cleanup(){
+      clearTimeout(timer);
+      try{ delete window[cb]; }catch(e){ window[cb] = undefined; }
+      if(s.parentNode) s.parentNode.removeChild(s);
+    }
+    window[cb] = function(data){ cleanup(); resolve(data); };
+    var qs = Object.keys(params).map(function(k){
+      return encodeURIComponent(k) + '=' + encodeURIComponent(params[k]);
+    }).join('&');
+    s.onerror = function(){ cleanup(); reject(new Error('network')); };
+    s.src = CONFIG.endpoint + '?' + qs + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- Carga del roster (con caché) ---------- */
+function loadRoster(){
+  var cached = localStorage.getItem('bt_roster');
+  if(cached){ try{ roster = JSON.parse(cached); }catch(e){} }
+
+  return jsonp({ action:'roster' })
+    .then(function(data){
+      if(data && data.ok && Array.isArray(data.roster)){
+        roster = data.roster;
+        localStorage.setItem('bt_roster', JSON.stringify(roster));
+      }
+    })
+    .catch(function(){ /* sin red: usamos la caché si existe */ });
+}
+
+/* ---------- Typeahead ---------- */
+function renderList(){
+  var term = norm(els.q.value.trim());
+  els.list.innerHTML = '';
+  if(!term){ els.list.classList.remove('show'); return; }
+
+  var matches = roster.filter(function(p){ return norm(p.name).indexOf(term) !== -1; }).slice(0,8);
+
+  if(matches.length === 0){
+    var li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = 'Ei tuloksia / No matches';
+    els.list.appendChild(li);
+    els.list.classList.add('show');
+    return;
+  }
+
+  matches.forEach(function(p){
+    var li = document.createElement('li');
+    li.innerHTML = '<span>' + p.name + '</span>' + (p.team ? '<small>'+p.team+'</small>' : '');
+    li.addEventListener('click', function(){
+      els.q.value = p.name;
+      els.list.classList.remove('show');
+      goAction(p.name);
+    });
+    els.list.appendChild(li);
+  });
+  els.list.classList.add('show');
+}
+
+/* ---------- Check-in ---------- */
+function setNet(online){
+  els.net.classList.toggle('off', !online);
+  els.netText.textContent = online ? 'Verkossa / Online' : 'Ei yhteyttä / Offline';
+}
+
+/* ---------- Paso 1: identificar -> consultar estado -> mostrar el botón correcto ---------- */
+function goAction(name){
+  current = name;
+  show('action');
+  els.actName.textContent = name;
+  els.actNote.textContent = 'Tarkistetaan… / Checking…';
+  els.actBtn.disabled = true;
+  els.actBtn.textContent = '…';
+
+  jsonp({ action:'status', name:name })
+    .then(function(d){
+      var state = (d && d.ok && d.state) || 'none';
+      if(state === 'in'){
+        currentEvent = 'out';
+        els.actNote.textContent = 'Olet sisällä' + (d.time ? ' klo ' + d.time : '') + ' · Checked in' + (d.time ? ' at ' + d.time : '');
+        els.actBtn.textContent = 'Kirjaudu ulos / Check out';
+      } else {
+        currentEvent = 'in';
+        els.actNote.textContent = (state === 'out')
+          ? 'Kirjauduit ulos' + (d.time ? ' klo ' + d.time : '') + ' · Checked out' + (d.time ? ' at ' + d.time : '')
+          : 'Et ole vielä kirjautunut · Not checked in yet';
+        els.actBtn.textContent = 'Kirjaudu sisään / Check in';
+      }
+      els.actBtn.disabled = false;
+    })
+    .catch(function(){
+      currentEvent = 'in'; // sin red: por defecto, check in
+      els.actNote.textContent = '';
+      els.actBtn.textContent = 'Kirjaudu sisään / Check in';
+      els.actBtn.disabled = false;
+    });
+}
+
+/* ---------- Paso 2: registrar el evento (in/out) ---------- */
+function doEvent(name, event){
+  show('result');
+  els.rIcon.textContent = '';
+  els.rTitle.innerHTML = '<span class="spin" style="border-color:var(--pink);border-top-color:transparent"></span>';
+  els.rMsg.textContent = '';
+  setResultClass('');
+
+  if(!navigator.onLine){
+    queueOffline(name, event);
+    return paint('warn','⏳','Tallennettu / Saved offline','Lähetetään kun verkko palaa. / Will sync when back online.');
+  }
+
+  jsonp({ action:'checkin', name:name, deviceId:deviceId(), origin:'qr', event:event })
+  .then(function(d){
+    if(d.ok && d.status === 'checked_in'){
+      rememberName(d.name);
+      paint('ok','✓','Tervetuloa, ' + d.name.split(' ')[0] + '!', 'Sisäänkirjaus klo ' + d.time + ' · Checked in at ' + d.time);
+    } else if(d.ok && d.status === 'checked_out'){
+      rememberName(d.name);
+      paint('ok','👋','Heihei, ' + d.name.split(' ')[0] + '!', 'Uloskirjaus klo ' + d.time + ' · Checked out at ' + d.time);
+    } else if(d.ok && d.status === 'already_in'){
+      rememberName(d.name);
+      paint('warn','✓','Jo sisällä / Already in','Olet jo kirjautunut sisään. / You are already checked in.');
+    } else if(d.ok && d.status === 'not_in'){
+      paint('warn','•','Et ole sisällä / Not checked in','Et ollut kirjautunut sisään. / You were not checked in.');
+    } else if(d.status === 'not_found'){
+      paint('err','✕','Nimeä ei löydy / Name not found','Tarkista nimi tai pyydä apua. / Check the name or ask staff.');
+    } else {
+      paint('err','✕','Virhe / Error','Yritä uudelleen. / Please try again.');
+    }
+  })
+  .catch(function(){
+    queueOffline(name, event);
+    paint('warn','⏳','Tallennettu / Saved offline','Lähetetään myöhemmin. / Will sync later.');
+  });
+}
+
+function setResultClass(c){
+  els.result.classList.remove('ok','warn','err');
+  if(c) els.result.classList.add(c);
+}
+function paint(cls,icon,title,msg){
+  setResultClass(cls);
+  els.rIcon.textContent = icon;
+  els.rTitle.textContent = title;
+  els.rMsg.textContent = msg;
+}
+
+/* ---------- Cola offline ---------- */
+function queueOffline(name, event){
+  var q = JSON.parse(localStorage.getItem('bt_queue') || '[]');
+  q.push({ name:name, event:event||'in', deviceId:deviceId(), ts:Date.now() });
+  localStorage.setItem('bt_queue', JSON.stringify(q));
+}
+function flushQueue(){
+  var q = JSON.parse(localStorage.getItem('bt_queue') || '[]');
+  if(!q.length || !navigator.onLine) return;
+  var rest = [];
+  var chain = Promise.resolve();
+  q.forEach(function(item){
+    chain = chain.then(function(){
+      return jsonp({ action:'checkin', name:item.name, deviceId:item.deviceId, origin:'qr', event:item.event||'in' })
+        .catch(function(){ rest.push(item); });
+    });
+  });
+  chain.then(function(){ localStorage.setItem('bt_queue', JSON.stringify(rest)); });
+}
+
+/* ---------- Navegación inicial ---------- */
+function start(){
+  var n = knownName();
+  if(n){
+    goAction(n);                       // dispositivo reconocido -> directo a la acción
+  } else {
+    show('search');
+    setTimeout(function(){ els.q.focus(); }, 150);
+  }
+}
+
+/* ---------- Eventos ---------- */
+els.q.addEventListener('input', renderList);
+els.actBtn.addEventListener('click', function(){
+  if(current) doEvent(current, currentEvent);
+});
+els.notMe.addEventListener('click', function(){
+  forgetName();
+  els.q.value=''; current=null;
+  show('search');
+  setTimeout(function(){ els.q.focus(); }, 150);
+});
+els.again.addEventListener('click', function(){ start(); });
+
+window.addEventListener('online',  function(){ setNet(true);  flushQueue(); });
+window.addEventListener('offline', function(){ setNet(false); });
+
+/* ---------- Arranque ---------- */
+setNet(navigator.onLine);
+loadRoster().then(function(){ start(); flushQueue(); });
+
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+</body>
+</html>
