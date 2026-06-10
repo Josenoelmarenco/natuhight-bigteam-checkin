@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Generador de póster QR — BIG TEAM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @page { size: A4; margin: 0; }
+  :root{ --cream:#FBF7F0; --pink:#D98A8A; --gold:#C9A24B; --ink:#2B2B2B; --muted:#8A8079; }
+  *{box-sizing:border-box}
+  body{font-family:Inter,system-ui,Arial,sans-serif;margin:0;background:#ece7df;color:var(--ink)}
+
+  /* Barra de control (no se imprime) */
+  .controls{max-width:720px;margin:24px auto;padding:18px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+  .controls h2{font-size:16px;margin:0 0 12px}
+  .controls label{display:block;font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  .controls input{width:100%;padding:11px;font-size:15px;border:1.5px solid #ddd;border-radius:9px}
+  .controls .row{display:flex;gap:10px}
+  .controls button{margin-top:14px;padding:12px 18px;font-size:15px;font-weight:600;color:#fff;background:var(--pink);border:0;border-radius:9px;cursor:pointer}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+
+  /* Hoja A4 */
+  .sheet{
+    width:210mm;min-height:297mm;margin:24px auto;background:var(--cream);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding:24mm 20mm;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.12)
+  }
+  .eyebrow{font-size:14pt;letter-spacing:.32em;text-transform:uppercase;color:var(--pink);font-weight:700;margin-bottom:6mm}
+  .title{font-family:'Cormorant Garamond',Georgia,serif;font-size:46pt;font-weight:700;line-height:1.05;margin:0 0 2mm}
+  .title .fi{display:block}
+  .title .en{display:block;font-style:italic;font-size:26pt;color:var(--muted);font-weight:500;margin-top:3mm}
+  .only{margin:8mm 0;padding:5mm 9mm;border:2px solid var(--pink);border-radius:999px;font-size:15pt;font-weight:700;color:var(--pink);letter-spacing:.04em}
+  #qr{margin:6mm auto;padding:8mm;background:#fff;border-radius:10px;display:inline-block;box-shadow:0 4px 16px rgba(0,0,0,.08)}
+  #qr img,#qr canvas{display:block}
+  .steps{margin-top:10mm;font-size:14pt;color:var(--ink);line-height:1.7}
+  .steps b{color:var(--gold)}
+  .url{margin-top:8mm;font-size:11pt;color:var(--muted);word-break:break-all}
+  .brand{margin-top:auto;padding-top:10mm;font-size:11pt;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+  @media print{ .controls{display:none} body{background:#fff} .sheet{margin:0;box-shadow:none} }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<div class="controls">
+  <h2>Generador de póster QR (A4)</h2>
+  <label>URL de la web app (la de Vercel, p. ej. https://big-team-checkin.vercel.app)</label>
+  <input id="url" type="text" placeholder="https://tu-app.vercel.app" />
+  <button onclick="render()">Generar QR</button>
+  <button onclick="window.print()" style="background:var(--gold)">Imprimir / Guardar PDF</button>
+  <div class="hint">Pega la URL, genera, y usa "Imprimir → Guardar como PDF". Imprime en A4 y plastifica. El QR no cambia mientras la URL sea la misma.</div>
+</div>
+
+<div class="sheet">
+  <div class="eyebrow">NatuHight 2026</div>
+  <h1 class="title">
+    <span class="fi">Kirjaudu sisään</span>
+    <span class="en">Check in here</span>
+  </h1>
+  <div class="only">VAIN BIG-TIIMILLE · BIG TEAM ONLY</div>
+
+  <div id="qr"></div>
+
+  <div class="steps">
+    <div>1 · <b>Skannaa</b> koodi puhelimellasi / <b>Scan</b> with your phone</div>
+    <div>2 · <b>Etsi nimesi</b> / <b>Find your name</b></div>
+    <div>3 · <b>Valmis</b> / <b>Done</b></div>
+  </div>
+
+  <div class="url" id="urlText"></div>
+  <div class="brand">Sydän · NatuHight Festival</div>
+</div>
+
+<script>
+function render(){
+  var url = document.getElementById('url').value.trim();
+  if(!url){ alert('Pega primero la URL de la web app.'); return; }
+  var box = document.getElementById('qr');
+  box.innerHTML = '';
+  new QRCode(box, { text:url, width:340, height:340, correctLevel: QRCode.CorrectLevel.M });
+  document.getElementById('urlText').textContent = url;
+}
+// Permite pasar la URL por parámetro: qr-poster.html?u=https://...
+(function(){
+  var p = new URLSearchParams(location.search).get('u');
+  if(p){ document.getElementById('url').value = p; render(); }
+})();
+</script>
+</body>
+</html>
