@@ -1,0 +1,16 @@
+# Real volunteer data — never commit personal data (GDPR / privacy)
+data/roster.csv
+data/*.real.csv
+
+# Local config with real IDs / endpoints
+.env
+config.local.*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Vercel
+.vercel/
