@@ -267,14 +267,14 @@ function goAction(name){
         els.actNote.textContent = (state === 'out')
           ? 'Kirjauduit ulos' + (d.time ? ' klo ' + d.time : '') + ' · Checked out' + (d.time ? ' at ' + d.time : '')
           : 'Et ole vielä kirjautunut · Not checked in yet';
-        els.actBtn.textContent = 'Kirjaudu sisään / Check in';
+        els.actBtn.textContent = 'Ilmoittaudu paikalle / Check in as present';
       }
       els.actBtn.disabled = false;
     })
     .catch(function(){
       currentEvent = 'in'; // sin red: por defecto, check in
       els.actNote.textContent = '';
-      els.actBtn.textContent = 'Kirjaudu sisään / Check in';
+      els.actBtn.textContent = 'Ilmoittaudu paikalle / Check in as present';
       els.actBtn.disabled = false;
     });
 }
