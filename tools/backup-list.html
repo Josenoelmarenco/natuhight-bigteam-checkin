@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BIG TEAM — Paper backup list</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  :root{ --ink:#1f1f1f; --muted:#777; --line:#bbb; --pink:#C25A5A; }
+  *{box-sizing:border-box}
+  body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);margin:0;padding:20px;background:#f3f0ea}
+  .controls{max-width:900px;margin:0 auto 16px;background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 6px 18px rgba(0,0,0,.08)}
+  .controls h2{margin:0 0 6px;font-size:16px}
+  .controls p{margin:4px 0;font-size:13px;color:var(--muted)}
+  .controls button{margin-top:8px;padding:10px 16px;font-size:14px;font-weight:600;color:#fff;background:var(--pink);border:0;border-radius:8px;cursor:pointer}
+  .sheet{max-width:900px;margin:0 auto;background:#fff;padding:10mm;box-shadow:0 6px 18px rgba(0,0,0,.1)}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:10px}
+  .head h1{font-size:18px;margin:0}
+  .head .sub{font-size:11px;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:middle}
+  th{background:#f3f0ea;font-size:10px;text-transform:uppercase;letter-spacing:.04em}
+  td.num{width:26px;color:var(--muted);text-align:right}
+  td.box{width:90px}
+  .teamrow td{background:#efe9df;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+  .status{max-width:900px;margin:10px auto;font-size:13px;color:var(--muted)}
+  @media print{ .controls,.status{display:none} body{background:#fff;padding:0} .sheet{box-shadow:none;max-width:none;padding:0} }
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <h2>BIG TEAM — Paper backup list</h2>
+  <p>Manual fallback for the QR check-in. Loads the current roster (names + team only) and lays it out for printing, with columns to tick arrival and note departure by hand.</p>
+  <p>Use <b>Print → Save as PDF</b> (or print directly). Reload to refresh the roster.</p>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+
+<div class="status" id="status">Loading roster…</div>
+
+<div class="sheet" id="sheet" style="display:none">
+  <div class="head">
+    <h1>BIG TEAM — Attendance (paper backup)</h1>
+    <div class="sub">NatuHight 2026 · <span id="count"></span> · printed <span id="today"></span></div>
+  </div>
+  <table>
+    <thead>
+      <tr><th class="num">#</th><th>Name</th><th>Team</th><th class="box">Arrived (✓ / time)</th><th class="box">Departure (day)</th></tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+</div>
+
+<script>
+var ENDPOINT = 'PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE';
+
+function jsonp(params){
+  return new Promise(function(resolve,reject){
+    var cb='bl_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
+    var s=document.createElement('script');
+    var t=setTimeout(function(){cleanup();reject(new Error('timeout'));},15000);
+    function cleanup(){clearTimeout(t);try{delete window[cb]}catch(e){window[cb]=undefined}if(s.parentNode)s.parentNode.removeChild(s);}
+    window[cb]=function(d){cleanup();resolve(d);};
+    var qs=Object.keys(params).map(function(k){return encodeURIComponent(k)+'='+encodeURIComponent(params[k]);}).join('&');
+    s.onerror=function(){cleanup();reject(new Error('network'));};
+    s.src=ENDPOINT+'?'+qs+'&callback='+cb;
+    document.head.appendChild(s);
+  });
+}
+
+function render(roster){
+  // sort by team, then name
+  roster.sort(function(a,b){
+    var ta=(a.team||'~').toLowerCase(), tb=(b.team||'~').toLowerCase();
+    if(ta<tb) return -1; if(ta>tb) return 1;
+    return (a.name||'').toLowerCase() < (b.name||'').toLowerCase() ? -1 : 1;
+  });
+  var tbody=document.getElementById('rows');
+  var n=0, lastTeam=null, html='';
+  roster.forEach(function(p){
+    var team=p.team||'—';
+    if(team!==lastTeam){ html+='<tr class="teamrow"><td></td><td colspan="4">'+team+'</td></tr>'; lastTeam=team; }
+    n++;
+    html+='<tr><td class="num">'+n+'</td><td>'+p.name+'</td><td>'+team+'</td><td class="box"></td><td class="box"></td></tr>';
+  });
+  tbody.innerHTML=html;
+  document.getElementById('count').textContent=roster.length+' volunteers';
+  document.getElementById('today').textContent=new Date().toISOString().slice(0,10);
+  document.getElementById('status').style.display='none';
+  document.getElementById('sheet').style.display='block';
+}
+
+jsonp({action:'roster'}).then(function(d){
+  if(d && d.ok && Array.isArray(d.roster) && d.roster.length){ render(d.roster); }
+  else { document.getElementById('status').textContent='Could not load the roster. Check the endpoint or your connection.'; }
+}).catch(function(){
+  document.getElementById('status').textContent='Could not load the roster (network). Try reloading.';
+});
+</script>
+</body>
+</html>
